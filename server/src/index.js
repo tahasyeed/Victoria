@@ -13,6 +13,7 @@ import productRoutes from "./routes/products.js";
 import orderRoutes from "./routes/orders.js";
 import uploadRoutes from "./routes/uploads.js";
 const app = express();
+app.set("trust proxy", 1);
 const port = process.env.PORT || 5000;
 app.use(helmet());
 app.use(
