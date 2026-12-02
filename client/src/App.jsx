@@ -1,21 +1,18 @@
+
 import React, { useEffect, useMemo, useState } from "react";
 import { uploadImageToCloudinary } from "./utils/cloudinaryUpload";
-import heroImage from "../src/assets/hero.jpg";
-import hero2 from "../src/assets/hero2.jpg";
-
+import heroImage from "./assets/hero.jpg";
+import hero2 from "./assets/hero2.jpg";
 
 import {
   ArrowRight,
   ArrowUpRight,
   Check,
-  ChevronDown,
   Flower2,
   Heart,
   ImagePlus,
-  Instagram,
   Lock,
   LogOut,
-  Mail,
   Menu,
   Package,
   Plus,
@@ -24,9 +21,9 @@ import {
   ShoppingBag,
   Sparkles,
   Trash2,
-  Truck,
   X,
 } from "lucide-react";
+
 const API = import.meta.env.VITE_API_URL || "http://localhost:5000/api";
 
 const money = (n) =>
@@ -39,31 +36,41 @@ const money = (n) =>
 async function api(path, opts = {}) {
   const r = await fetch(`${API}${path}`, {
     credentials: "include",
-    headers: { "Content-Type": "application/json", ...(opts.headers || {}) },
+    headers: {
+      "Content-Type": "application/json",
+      ...(opts.headers || {}),
+    },
     ...opts,
   });
+
   const d = await r.json().catch(() => ({}));
-  if (!r.ok) throw new Error(d.message || "Something went wrong");
+
+  if (!r.ok) {
+    throw new Error(d.message || "Something went wrong");
+  }
+
   return d;
 }
+
 function App() {
-  const [products, setProducts] = useState([]),
-    [page, setPage] = useState("home"),
-    [selected, setSelected] = useState(null),
-    [orderOpen, setOrderOpen] = useState(false),
-    [notice, setNotice] = useState(""),
-    [owner, setOwner] = useState(null),
-    [loginOpen, setLoginOpen] = useState(false),
-    [login, setLogin] = useState({ email: "", password: "" }),
-    [loginError, setLoginError] = useState(""),
-    [stats, setStats] = useState(null),
-    [orders, setOrders] = useState([]),
-    [query, setQuery] = useState(""),
-    [mobileMenu, setMobileMenu] = useState(false),
-    [productModal, setProductModal] = useState(false),
-    [editing, setEditing] = useState(null),
-    [deleteTarget, setDeleteTarget] = useState(null),
-    [busy, setBusy] = useState(false);
+  const [products, setProducts] = useState([]);
+  const [page, setPage] = useState("home");
+  const [selected, setSelected] = useState(null);
+  const [orderOpen, setOrderOpen] = useState(false);
+  const [notice, setNotice] = useState("");
+  const [owner, setOwner] = useState(null);
+  const [loginOpen, setLoginOpen] = useState(false);
+  const [login, setLogin] = useState({ email: "", password: "" });
+  const [loginError, setLoginError] = useState("");
+  const [stats, setStats] = useState(null);
+  const [orders, setOrders] = useState([]);
+  const [query, setQuery] = useState("");
+  const [mobileMenu, setMobileMenu] = useState(false);
+  const [productModal, setProductModal] = useState(false);
+  const [editing, setEditing] = useState(null);
+  const [deleteTarget, setDeleteTarget] = useState(null);
+  const [busy, setBusy] = useState(false);
+
   const loadProducts = async () => {
     try {
       setProducts(await api("/products"));
@@ -71,12 +78,15 @@ function App() {
       setProducts([]);
     }
   };
+
   useEffect(() => {
     loadProducts();
+
     api("/auth/me")
       .then((d) => setOwner(d.user))
       .catch(() => {});
   }, []);
+
   const filtered = useMemo(
     () =>
       products.filter((p) =>
@@ -86,95 +96,97 @@ function App() {
       ),
     [products, query],
   );
+
   const flash = (m) => {
     setNotice(m);
     setTimeout(() => setNotice(""), 4500);
   };
+
   const openOrder = (p) => {
     setSelected(p || null);
     setOrderOpen(true);
     setPage("home");
   };
-  
-const upload = async (file, customer = false) => {
-  if (!file) return null;
 
-  return uploadImageToCloudinary(file, {
-    customerReference: customer,
-    apiBase: API,
-  });
-};
+  const upload = async (file, customer = false) => {
+    if (!file) return null;
 
-  
-const submitOrder = async (e) => {
-  e.preventDefault();
-
-  const form = e.currentTarget;
-  setBusy(true);
-
-  try {
-    const referenceInput = form.elements.namedItem("reference");
-    const file = referenceInput?.files?.[0];
-
-    const ref = file ? await upload(file, true) : null;
-
-    const fd = new FormData(form);
-
-    const customer = {
-      name: fd.get("name"),
-      phone: fd.get("phone"),
-      email: fd.get("email"),
-      address: [
-        fd.get("house"),
-        fd.get("city"),
-        fd.get("state"),
-        fd.get("pin"),
-        fd.get("landmark"),
-      ]
-        .filter(Boolean)
-        .join(", "),
-    };
-
-    const result = await api("/orders", {
-      method: "POST",
-      body: JSON.stringify({
-        customer,
-        productId: selected?._id || null,
-        productTitle: selected?.title || "Custom creation",
-        productImage: selected?.image || "",
-        quotedPrice: selected?.price || 0,
-        customization: fd.get("customization"),
-        referenceImage: ref?.url || "",
-        referencePublicId: ref?.publicId || "",
-      }),
+    return uploadImageToCloudinary(file, {
+      customerReference: customer,
+      apiBase: API,
     });
+  };
 
-    setOrderOpen(false);
-    form.reset();
+  const submitOrder = async (e) => {
+    e.preventDefault();
 
-    flash(
-      `Thank you! Your order ${result.orderNumber} has been received.${
-        result.emailSent
-          ? ""
-          : " The studio email notification could not be sent; the order is saved."
-      }`,
-    );
-  } catch (error) {
-    flash(error.message);
-  } finally {
-    setBusy(false);
-  }
-};
+    const form = e.currentTarget;
+    setBusy(true);
+
+    try {
+      const referenceInput = form.elements.namedItem("reference");
+      const file = referenceInput?.files?.[0];
+
+      const ref = file ? await upload(file, true) : null;
+      const fd = new FormData(form);
+
+      const customer = {
+        name: fd.get("name"),
+        phone: fd.get("phone"),
+        email: fd.get("email"),
+        address: [
+          fd.get("house"),
+          fd.get("city"),
+          fd.get("state"),
+          fd.get("pin"),
+          fd.get("landmark"),
+        ]
+          .filter(Boolean)
+          .join(", "),
+      };
+
+      const result = await api("/orders", {
+        method: "POST",
+        body: JSON.stringify({
+          customer,
+          productId: selected?._id || null,
+          productTitle: selected?.title || "Custom creation",
+          productImage: selected?.image || "",
+          quotedPrice: selected?.price || 0,
+          customization: fd.get("customization"),
+          referenceImage: ref?.url || "",
+          referencePublicId: ref?.publicId || "",
+        }),
+      });
+
+      setOrderOpen(false);
+      form.reset();
+
+      flash(
+        `Thank you! Your order ${result.orderNumber} has been received.${
+          result.emailSent
+            ? ""
+            : " The studio email notification could not be sent; the order is saved."
+        }`,
+      );
+    } catch (error) {
+      flash(error.message);
+    } finally {
+      setBusy(false);
+    }
+  };
 
   const doLogin = async (e) => {
     e.preventDefault();
     setBusy(true);
     setLoginError("");
+
     try {
       const d = await api("/auth/login", {
         method: "POST",
         body: JSON.stringify(login),
       });
+
       setOwner(d.user);
       setLoginOpen(false);
       setLogin({ email: "", password: "" });
@@ -186,41 +198,55 @@ const submitOrder = async (e) => {
       setBusy(false);
     }
   };
+
   const loadDashboard = async () => {
     try {
       const [s, o] = await Promise.all([
         api("/orders/stats/summary"),
         api("/orders"),
       ]);
+
       setStats(s);
       setOrders(o);
     } catch (e) {
       flash(e.message);
     }
   };
+
   useEffect(() => {
-    if (owner && page === "dashboard") loadDashboard();
+    if (owner && page === "dashboard") {
+      loadDashboard();
+    }
   }, [owner, page]);
+
   const logout = async () => {
     await api("/auth/logout", { method: "POST" }).catch(() => {});
     setOwner(null);
     setPage("home");
     flash("You have been logged out.");
   };
+
   const saveProduct = async (e) => {
     e.preventDefault();
     setBusy(true);
+
     try {
-      const fd = new FormData(e.currentTarget),
-        file = fd.get("imageFile");
-      let image = editing?.image || "",
-        publicId = editing?.publicId || "";
+      const fd = new FormData(e.currentTarget);
+      const file = fd.get("imageFile");
+
+      let image = editing?.image || "";
+      let publicId = editing?.publicId || "";
+
       if (file?.size) {
         const up = await upload(file);
         image = up.url;
         publicId = up.publicId;
       }
-      if (!image) throw new Error("Please upload a product image.");
+
+      if (!image) {
+        throw new Error("Please upload a product image.");
+      }
+
       const body = {
         title: fd.get("title"),
         category: fd.get("category"),
@@ -231,10 +257,12 @@ const submitOrder = async (e) => {
         image,
         publicId,
       };
+
       await api(editing ? `/products/${editing._id}` : "/products", {
         method: editing ? "PUT" : "POST",
         body: JSON.stringify(body),
       });
+
       setProductModal(false);
       setEditing(null);
       await loadProducts();
@@ -245,31 +273,41 @@ const submitOrder = async (e) => {
       setBusy(false);
     }
   };
+
   const changeStatus = async (id, status) => {
     try {
       await api(`/orders/${id}`, {
         method: "PATCH",
         body: JSON.stringify({ status }),
       });
+
       await loadDashboard();
     } catch (e) {
       flash(e.message);
     }
   };
+
   const changeReceived = async (id, amountReceived) => {
     try {
       await api(`/orders/${id}`, {
         method: "PATCH",
-        body: JSON.stringify({ amountReceived: Number(amountReceived || 0) }),
+        body: JSON.stringify({
+          amountReceived: Number(amountReceived || 0),
+        }),
       });
+
       await loadDashboard();
     } catch (e) {
       flash(e.message);
     }
   };
+
   const removeProduct = async () => {
     try {
-      await api(`/products/${deleteTarget._id}`, { method: "DELETE" });
+      await api(`/products/${deleteTarget._id}`, {
+        method: "DELETE",
+      });
+
       setDeleteTarget(null);
       await loadProducts();
       flash("Product deleted.");
@@ -277,6 +315,7 @@ const submitOrder = async (e) => {
       flash(e.message);
     }
   };
+
   return (
     <div className="app">
       <div className="kinetic-ticker" aria-label="Handmade craftsmanship">
@@ -288,6 +327,7 @@ const submitOrder = async (e) => {
           DETAILS, ALWAYS
         </div>
       </div>
+
       <header className="topbar">
         <a className="brand" onClick={() => setPage("home")}>
           <span className="brand-mark">
@@ -298,6 +338,7 @@ const submitOrder = async (e) => {
             <small>HANDMADE WITH HEART</small>
           </span>
         </a>
+
         <nav className={mobileMenu ? "nav open" : "nav"}>
           <a
             onClick={() => {
@@ -307,14 +348,24 @@ const submitOrder = async (e) => {
           >
             Home
           </a>
-          <a href="#collection" onClick={() => setPage("home")}>
+
+          <a
+            href="#collection"
+            onClick={() => {
+              setPage("home");
+              setMobileMenu(false);
+            }}
+          >
             Collection
           </a>
+
           <a href="#story">Our story</a>
+
           <button className="nav-order" onClick={() => openOrder(null)}>
             Request a custom piece <ArrowUpRight size={15} />
           </button>
         </nav>
+
         <div className="header-actions">
           <button
             className="icon-btn"
@@ -327,6 +378,7 @@ const submitOrder = async (e) => {
           >
             {owner ? <Settings size={19} /> : <Lock size={18} />}
           </button>
+
           <button
             className="menu-btn"
             onClick={() => setMobileMenu(!mobileMenu)}
@@ -335,6 +387,7 @@ const submitOrder = async (e) => {
           </button>
         </div>
       </header>
+
       {page === "home" ? (
         <>
           <section className="hero">
@@ -342,24 +395,29 @@ const submitOrder = async (e) => {
               <span className="eyebrow">
                 <Sparkles size={14} /> THOUGHTFULLY MADE, ONE PIECE AT A TIME
               </span>
+
               <h1>
                 Commission pieces
                 <br />
                 crafted with <em>personal soul &amp; precision.</em>
               </h1>
+
               <p>
                 Explore thoughtfully made creations with maker notes, creation
                 dates and transparent pricing. Choose a piece you love, or share
                 your own idea and let’s bring it to life.
               </p>
+
               <div className="hero-buttons">
                 <a className="btn primary" href="#collection">
                   Explore collection <ArrowRight size={17} />
                 </a>
+
                 <button className="btn light" onClick={() => openOrder(null)}>
                   Create something custom
                 </button>
               </div>
+
               <div className="hero-note">
                 <span className="avatar-stack">
                   <i>✿</i>
@@ -369,28 +427,32 @@ const submitOrder = async (e) => {
                 <span>Made by hand. Made for you.</span>
               </div>
             </div>
-           <div className="hero-art">
-  <div className="hero-image">
-    <img src={heroImage} alt="Victoria Creation" />
 
-    <div className="image-stamp">
-      MADE
-      <br />
-      WITH LOVE <Heart size={15} />
-    </div>
-  </div>
-</div>
+            <div className="hero-art">
+              <div className="hero-image">
+                <img src={heroImage} alt="Victoria Creation" />
+
+                <div className="image-stamp">
+                  MADE
+                  <br />
+                  WITH LOVE <Heart size={15} />
+                </div>
+              </div>
+            </div>
           </section>
+
           <section className="intro-strip">
             <div>
               <span>01 / THE COLLECTION</span>
               <b>Unique pieces, thoughtful details.</b>
             </div>
+
             <p>
               Every creation has its own story. Browse what’s available or ask
               for something made just for you.
             </p>
           </section>
+
           <section className="collection section" id="collection">
             <div className="section-heading">
               <div>
@@ -399,6 +461,7 @@ const submitOrder = async (e) => {
                   Find your <em>favourite.</em>
                 </h2>
               </div>
+
               <div className="searchbox">
                 <Search size={17} />
                 <input
@@ -408,6 +471,7 @@ const submitOrder = async (e) => {
                 />
               </div>
             </div>
+
             {filtered.length ? (
               <div className="product-grid">
                 {filtered.map((p) => (
@@ -424,15 +488,19 @@ const submitOrder = async (e) => {
                         View details <ArrowUpRight size={15} />
                       </span>
                     </button>
+
                     <div className="product-meta">
                       <span>{p.category || "HANDMADE"}</span>
                       <b>{money(p.price)}</b>
                     </div>
+
                     <h3>{p.title}</h3>
+
                     <p>
                       {p.description ||
                         "A unique handmade creation, thoughtfully finished."}
                     </p>
+
                     <button className="text-link" onClick={() => openOrder(p)}>
                       Enquire about this piece <ArrowRight size={15} />
                     </button>
@@ -442,37 +510,35 @@ const submitOrder = async (e) => {
             ) : (
               <div className="empty-products">
                 <Flower2 size={30} />
+
                 <h3>
                   {query ? "No matching pieces" : "The collection is growing"}
                 </h3>
+
                 <p>
                   {query
                     ? "Try another search."
                     : "New handmade creations will appear here soon. You can still request a custom piece."}
                 </p>
+
                 <button className="btn primary" onClick={() => openOrder(null)}>
                   Request a custom piece
                 </button>
               </div>
             )}
           </section>
+
           <section className="story section" id="story">
             <div className="story-photo">
-         <div className="hero-art">
- <div className="story-photo">
-  <div className="hero-art">
-    <div className="hero-image">
-      <img src={hero2} alt="Victoria Creation" />
+              <div className="hero-image">
+                <img src={hero2} alt="Victoria Creation handmade work" />
 
-      <div className="image-stamp">
-        MADE
-        <br />
-        WITH LOVE <Heart size={15} />
-      </div>
-    </div>
-  </div>
-</div>
-</div>
+                <div className="image-stamp">
+                  MADE
+                  <br />
+                  WITH LOVE <Heart size={15} />
+                </div>
+              </div>
 
               <span>
                 CREATED SLOWLY
@@ -480,39 +546,48 @@ const submitOrder = async (e) => {
                 WITH LOVE
               </span>
             </div>
+
             <div className="story-copy">
               <span className="eyebrow">A NOTE FROM THE STUDIO</span>
+
               <h2>
                 Not just made.
                 <br />
                 <em>Made meaningful.</em>
               </h2>
+
               <p>
-                Victoria Creation is a small creative space for handmade art and
-                thoughtful details. We believe the things around us should feel
-                personal — made with care, meant to be kept.
+                Victoria Creation is a small creative space for handmade art
+                and thoughtful details. We believe the things around us should
+                feel personal — made with care, meant to be kept.
               </p>
+
               <p>
-                Have an idea in mind? Share it with us. We’d love to bring it to
-                life.
+                Have an idea in mind? Share it with us. We’d love to bring it
+                to life.
               </p>
+
               <button className="btn primary" onClick={() => openOrder(null)}>
                 Let’s create together <ArrowUpRight size={16} />
               </button>
             </div>
           </section>
+
           <section className="custom-banner">
             <div>
               <span className="eyebrow">HAVE SOMETHING IN MIND?</span>
+
               <h2>
                 Your idea deserves
                 <br />
                 <em>to be made real.</em>
               </h2>
             </div>
+
             <button className="btn white" onClick={() => openOrder(null)}>
               Start a custom order <ArrowUpRight size={17} />
             </button>
+
             <span className="banner-flower">✿</span>
           </section>
         </>
@@ -537,28 +612,35 @@ const submitOrder = async (e) => {
           onDelete={setDeleteTarget}
         />
       )}
+
       <footer>
         <a className="brand footer-brand" onClick={() => setPage("home")}>
           <span className="brand-mark">
             <Flower2 size={20} />
           </span>
+
           <span>
             Victoria <i>Creation</i>
             <small>HANDMADE WITH HEART</small>
           </span>
         </a>
+
         <p>Thoughtfully made. Lovingly yours.</p>
+
         <span>© {new Date().getFullYear()} Victoria Creation</span>
       </footer>
+
       {notice && (
         <div className="toast">
           <Check size={17} />
           {notice}
+
           <button onClick={() => setNotice("")}>
             <X size={16} />
           </button>
         </div>
       )}
+
       {orderOpen && (
         <div
           className="modal-backdrop"
@@ -570,27 +652,34 @@ const submitOrder = async (e) => {
             <button className="modal-close" onClick={() => setOrderOpen(false)}>
               <X />
             </button>
+
             <span className="eyebrow">LET’S MAKE IT HAPPEN</span>
+
             <h2>
               {selected ? "Enquire about this piece" : "Request a custom piece"}
             </h2>
+
             {selected && (
               <div className="selected-product">
-                <img src={selected.image} />
+                <img src={selected.image} alt={selected.title} />
+
                 <div>
                   <b>{selected.title}</b>
                   <span>{money(selected.price)}</span>
                 </div>
               </div>
             )}
+
             <p className="modal-intro">
               Share a few details and we’ll get back to you about your order.
             </p>
+
             <form onSubmit={submitOrder} className="form-grid">
               <label>
                 Your name *
                 <input name="name" required placeholder="Full name" />
               </label>
+
               <label>
                 Phone number *
                 <input
@@ -600,6 +689,7 @@ const submitOrder = async (e) => {
                   placeholder="Your contact number"
                 />
               </label>
+
               <label>
                 Email address *
                 <input
@@ -609,6 +699,7 @@ const submitOrder = async (e) => {
                   placeholder="you@example.com"
                 />
               </label>
+
               <label>
                 House / street *
                 <input
@@ -617,12 +708,17 @@ const submitOrder = async (e) => {
                   placeholder="House no., street, area"
                 />
               </label>
+
               <label>
-                City *<input name="city" required placeholder="City" />
+                City *
+                <input name="city" required placeholder="City" />
               </label>
+
               <label>
-                State *<input name="state" required placeholder="State" />
+                State *
+                <input name="state" required placeholder="State" />
               </label>
+
               <label>
                 PIN code *
                 <input
@@ -633,6 +729,7 @@ const submitOrder = async (e) => {
                   placeholder="6-digit PIN"
                 />
               </label>
+
               <label>
                 Landmark
                 <input
@@ -640,6 +737,7 @@ const submitOrder = async (e) => {
                   placeholder="Nearby landmark (optional)"
                 />
               </label>
+
               <label className="full">
                 Customization details
                 <textarea
@@ -648,15 +746,18 @@ const submitOrder = async (e) => {
                   placeholder="Tell us what you have in mind..."
                 />
               </label>
+
               <label className="full upload-label">
                 <ImagePlus size={17} /> Reference photo (optional)
                 <input type="file" name="reference" accept="image/*" />
                 <small>One image, up to 8 MB.</small>
               </label>
+
               <button className="btn primary full submit-btn" disabled={busy}>
                 {busy ? "Submitting..." : "Submit order request"}{" "}
                 <ArrowRight size={17} />
               </button>
+
               <small className="privacy-note full">
                 Your details are used only to contact you about this request.
               </small>
@@ -664,6 +765,7 @@ const submitOrder = async (e) => {
           </div>
         </div>
       )}
+
       {loginOpen && (
         <div className="modal-backdrop">
           <form className="modal login-modal" onSubmit={doLogin}>
@@ -674,21 +776,29 @@ const submitOrder = async (e) => {
             >
               <X />
             </button>
+
             <span className="brand-mark">
               <Lock size={21} />
             </span>
+
             <span className="eyebrow">PRIVATE STUDIO ACCESS</span>
+
             <h2>Welcome back.</h2>
+
             <p>Sign in to manage your creations and orders.</p>
+
             <label>
               Email address
               <input
                 type="email"
                 required
                 value={login.email}
-                onChange={(e) => setLogin({ ...login, email: e.target.value })}
+                onChange={(e) =>
+                  setLogin({ ...login, email: e.target.value })
+                }
               />
             </label>
+
             <label>
               Password
               <input
@@ -700,7 +810,9 @@ const submitOrder = async (e) => {
                 }
               />
             </label>
+
             {loginError && <p className="error-text">{loginError}</p>}
+
             <button className="btn primary full" disabled={busy}>
               {busy ? "Signing in..." : "Sign in to studio"}{" "}
               <ArrowRight size={16} />
@@ -708,6 +820,7 @@ const submitOrder = async (e) => {
           </form>
         </div>
       )}
+
       {productModal && (
         <div className="modal-backdrop">
           <form className="modal product-edit-modal" onSubmit={saveProduct}>
@@ -718,8 +831,11 @@ const submitOrder = async (e) => {
             >
               <X />
             </button>
+
             <span className="eyebrow">STUDIO INVENTORY</span>
+
             <h2>{editing ? "Edit creation" : "Add a creation"}</h2>
+
             <label>
               Title *
               <input
@@ -728,6 +844,7 @@ const submitOrder = async (e) => {
                 defaultValue={editing?.title || ""}
               />
             </label>
+
             <div className="form-grid">
               <label>
                 Category
@@ -736,6 +853,7 @@ const submitOrder = async (e) => {
                   defaultValue={editing?.category || "Handmade art"}
                 />
               </label>
+
               <label>
                 Price (USD) *
                 <input
@@ -747,6 +865,7 @@ const submitOrder = async (e) => {
                 />
               </label>
             </div>
+
             <label>
               Creator
               <input
@@ -754,6 +873,7 @@ const submitOrder = async (e) => {
                 defaultValue={editing?.creator || "Victoria Creation"}
               />
             </label>
+
             <label>
               Description
               <textarea
@@ -762,6 +882,7 @@ const submitOrder = async (e) => {
                 defaultValue={editing?.description || ""}
               />
             </label>
+
             <label>
               How it’s made
               <textarea
@@ -770,6 +891,7 @@ const submitOrder = async (e) => {
                 defaultValue={editing?.howItsMade || ""}
               />
             </label>
+
             <label className="upload-label">
               <ImagePlus size={17} /> Product photo{" "}
               {editing ? "(choose to replace)" : "*"}
@@ -781,15 +903,22 @@ const submitOrder = async (e) => {
               />
               <small>Image up to 8 MB.</small>
             </label>
+
             {editing?.image && (
-              <img className="edit-preview" src={editing.image} />
+              <img
+                className="edit-preview"
+                src={editing.image}
+                alt={editing.title}
+              />
             )}
+
             <button className="btn primary full" disabled={busy}>
               {busy ? "Saving..." : "Save creation"} <Check size={16} />
             </button>
           </form>
         </div>
       )}
+
       {deleteTarget && (
         <div className="modal-backdrop">
           <div className="modal confirm-modal">
@@ -799,17 +928,21 @@ const submitOrder = async (e) => {
             >
               <X />
             </button>
+
             <div className="delete-preview">
-              <img src={deleteTarget.image} />
+              <img src={deleteTarget.image} alt={deleteTarget.title} />
+
               <span>
                 <b>Delete this creation?</b>
                 <small>{deleteTarget.title}</small>
               </span>
             </div>
+
             <p>
-              This will remove the product from your public collection. Existing
-              orders will remain.
+              This will remove the product from your public collection.
+              Existing orders will remain.
             </p>
+
             <div className="confirm-actions">
               <button
                 className="btn light"
@@ -817,6 +950,7 @@ const submitOrder = async (e) => {
               >
                 Keep it
               </button>
+
               <button className="btn danger" onClick={removeProduct}>
                 Delete creation <Trash2 size={15} />
               </button>
@@ -827,6 +961,7 @@ const submitOrder = async (e) => {
     </div>
   );
 }
+
 function Dashboard({
   owner,
   stats,
@@ -841,13 +976,16 @@ function Dashboard({
   onDelete,
 }) {
   const [tab, setTab] = useState("overview");
+
   return (
     <main className="dashboard">
       <aside className="dash-sidebar">
         <div className="dash-logo">
           <Flower2 /> Victoria <i>Creation</i>
         </div>
+
         <span className="side-label">WORKSPACE</span>
+
         {[
           ["overview", "Overview"],
           ["orders", "Orders"],
@@ -868,18 +1006,22 @@ function Dashboard({
             {l}
           </button>
         ))}
+
         <div className="side-bottom">
           <small>SIGNED IN AS</small>
           <b>{owner?.email}</b>
+
           <button onClick={onLogout}>
             <LogOut size={16} /> Sign out
           </button>
         </div>
       </aside>
+
       <section className="dash-content">
         <div className="dash-top">
           <div>
             <span className="eyebrow">YOUR PRIVATE STUDIO</span>
+
             <h1>
               {tab === "overview"
                 ? "A little overview."
@@ -888,10 +1030,12 @@ function Dashboard({
                   : "Your creations."}
             </h1>
           </div>
+
           <button className="btn light" onClick={onRefresh}>
             Refresh <ArrowRight size={15} />
           </button>
         </div>
+
         {tab === "overview" && (
           <>
             <div className="stats-grid">
@@ -920,16 +1064,19 @@ function Dashboard({
                 </div>
               ))}
             </div>
+
             <div className="dash-panel">
               <div className="panel-heading">
                 <div>
                   <h3>Recent orders</h3>
                   <p>Keep track of what’s being made.</p>
                 </div>
+
                 <button className="text-link" onClick={() => setTab("orders")}>
                   View all <ArrowRight size={15} />
                 </button>
               </div>
+
               <OrderTable
                 orders={orders.slice(0, 5)}
                 onStatus={onStatus}
@@ -938,6 +1085,7 @@ function Dashboard({
             </div>
           </>
         )}
+
         {tab === "orders" && (
           <div className="dash-panel">
             <div className="panel-heading">
@@ -946,6 +1094,7 @@ function Dashboard({
                 <p>Update the progress of each customer order.</p>
               </div>
             </div>
+
             <OrderTable
               orders={orders}
               onStatus={onStatus}
@@ -953,6 +1102,7 @@ function Dashboard({
             />
           </div>
         )}
+
         {tab === "products" && (
           <div className="dash-panel">
             <div className="panel-heading">
@@ -960,26 +1110,35 @@ function Dashboard({
                 <h3>Product collection</h3>
                 <p>Add, update or remove items from your storefront.</p>
               </div>
+
               <button className="btn primary" onClick={onAdd}>
                 <Plus size={16} /> Add product
               </button>
             </div>
+
             <div className="manage-products">
               {products.map((p) => (
                 <div className="manage-product" key={p._id}>
-                  <img src={p.image} />
+                  <img src={p.image} alt={p.title} />
+
                   <div>
                     <b>{p.title}</b>
                     <small>
                       {p.category} · {money(p.price)}
                     </small>
                   </div>
+
                   <button onClick={() => onEdit(p)}>Edit</button>
-                  <button className="delete-icon" onClick={() => onDelete(p)}>
+
+                  <button
+                    className="delete-icon"
+                    onClick={() => onDelete(p)}
+                  >
                     <Trash2 size={16} />
                   </button>
                 </div>
               ))}
+
               {!products.length && (
                 <p className="empty-dash">
                   No products yet. Add your first creation.
@@ -992,30 +1151,47 @@ function Dashboard({
     </main>
   );
 }
+
 function OrderTable({ orders, onStatus, onReceived }) {
-  if (!orders.length)
-    return <div className="empty-dash">No orders have been placed yet.</div>;
+  if (!orders.length) {
+    return (
+      <div className="empty-dash">
+        No orders have been placed yet.
+      </div>
+    );
+  }
+
   return (
     <div className="orders-list">
       {orders.map((o) => (
         <div className="order-row" key={o._id}>
           <div className="order-thumb">
-            {o.productImage ? <img src={o.productImage} /> : <Flower2 />}
+            {o.productImage ? (
+              <img src={o.productImage} alt={o.productTitle} />
+            ) : (
+              <Flower2 />
+            )}
           </div>
+
           <div className="order-info">
             <b>{o.productTitle}</b>
+
             <small>
               {o.orderNumber} · {o.customer?.name} · {o.customer?.phone}
             </small>
+
             <small>{o.customer?.address}</small>
+
             {o.referenceImage && (
               <a href={o.referenceImage} target="_blank" rel="noreferrer">
                 View customer reference photo ↗
               </a>
             )}
           </div>
+
           <div className="order-right">
             <b>{money(o.quotedPrice)}</b>
+
             <label className="received-field">
               Received{" "}
               <input
@@ -1024,18 +1200,25 @@ function OrderTable({ orders, onStatus, onReceived }) {
                 min="0"
                 defaultValue={o.amountReceived || 0}
                 onBlur={(e) => {
-                  if (Number(e.target.value) !== Number(o.amountReceived || 0))
+                  if (
+                    Number(e.target.value) !==
+                    Number(o.amountReceived || 0)
+                  ) {
                     onReceived(o._id, e.target.value);
+                  }
                 }}
               />
             </label>
+
             <select
               value={o.status}
               onChange={(e) => onStatus(o._id, e.target.value)}
             >
-              {["Pending", "In Progress", "Completed", "Delivered"].map((s) => (
-                <option key={s}>{s}</option>
-              ))}
+              {["Pending", "In Progress", "Completed", "Delivered"].map(
+                (s) => (
+                  <option key={s}>{s}</option>
+                ),
+              )}
             </select>
           </div>
         </div>
@@ -1043,4 +1226,5 @@ function OrderTable({ orders, onStatus, onReceived }) {
     </div>
   );
 }
+
 export default App;
