@@ -1,7 +1,7 @@
 import React, { useEffect, useMemo, useState } from "react";
 import { uploadImageToCloudinary } from "./utils/cloudinaryUpload";
-import heroImage from "../dist/assets/hero.jpg";
-import hero2 from "../dist/assets/hero2.jpg";
+import heroImage from "../src/assets/hero.jpg";
+import hero2 from "../src/assets/hero2.jpg";
 
 
 import {
